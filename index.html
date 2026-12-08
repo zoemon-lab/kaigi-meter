@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'">
+<title>カイギメーター｜会議のコストが見える先生の会議タイマー</title>
+<meta name="description" content="会議の人件費が1秒ごとに増えていく、先生のための会議タイマー。議題ごとの時間、決まったことメモ、大画面モード。データは端末の中だけ。">
+<meta name="theme-color" content="#2f6fe0">
+<meta property="og:title" content="カイギメーター｜この会議、いくら？">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zoemon-lab.github.io/kaigi-meter/">
+<meta property="og:image" content="https://zoemon-lab.github.io/kaigi-meter/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta property="og:description" content="会議の人件費がリアルタイムで見える、小学校・中学校の先生のための無料の会議タイマー。">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="カイギメーター">
+<style>
+:root{
+  --bg:#f3f6fc; --card:#fff; --text:#1d2538; --muted:#6b768c; --line:#e1e7f2;
+  --a:#2f6fe0; --a2:#1f55b8; --a3:#e3ecff; --y:#ffc53d; --y2:#a06b00; --g:#22b573; --o:#ff9a3c; --r:#ff5d6c;
+  --shadow:0 6px 24px rgba(30,45,90,.08); --rad:22px;
+  --font:ui-rounded,"Hiragino Maru Gothic ProN","Hiragino Sans","Zen Maru Gothic","Yu Gothic UI","Meiryo",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1320;--card:#171e2f;--text:#e8edf8;--muted:#95a1b8;--line:#263049;--a3:#1c2a4d;--shadow:0 6px 24px rgba(0,0,0,.35)}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.wrap{max-width:720px;margin:0 auto;padding:12px 14px calc(96px + env(safe-area-inset-bottom))}
+header.top{display:flex;align-items:center;gap:10px;padding:6px 2px 10px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;letter-spacing:.02em}
+.logo svg{width:36px;height:36px}
+.logo small{display:block;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:0}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.card{background:var(--card);border-radius:var(--rad);box-shadow:var(--shadow);padding:18px;margin:0 0 14px;border:1px solid var(--line)}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.card h2 .sub{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.center{justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border-radius:999px;font-weight:800;background:var(--a3);color:var(--a2);transition:transform .12s;white-space:nowrap}
+.btn:active{transform:scale(.96)}
+.btn.main{background:var(--a);color:#fff;box-shadow:0 8px 20px rgba(47,111,224,.35)}
+.btn.big{font-size:20px;padding:16px 34px}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--text)}
+.btn.warn{background:var(--r);color:#fff;box-shadow:0 8px 20px rgba(255,93,108,.3)}
+.btn.sm{padding:7px 13px;font-size:14px}
+.link{color:var(--a2);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:4px}
+@media (prefers-color-scheme:dark){.btn{color:#9dbcff}.btn.main,.btn.warn{color:#fff}.link{color:#9dbcff}}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;background:var(--a3);font-size:14px;font-weight:700;color:var(--text);border:2px solid transparent;white-space:nowrap}
+.chip.on{background:var(--a);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.helpbtn{width:34px;height:34px;border-radius:50%;background:var(--a3);color:var(--a2);font-weight:900;font-size:17px;flex:none}
+@media (prefers-color-scheme:dark){.helpbtn{color:#9dbcff}}
+
+/* フォーム */
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.field:first-of-type{border-top:0}
+.field>label{font-weight:700}
+.field .hint{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.field input[type=number],.field select,.field input[type=text]{border:2px solid var(--line);border-radius:12px;padding:7px 10px;background:var(--card);max-width:200px}
+.field input.wide{flex:1;min-width:160px;max-width:none}
+.step{display:inline-flex;align-items:center;gap:6px}
+.step button{width:40px;height:40px;border-radius:50%;background:var(--a3);color:var(--a2);font-size:22px;font-weight:900;line-height:1}
+.step b{font-size:24px;min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;border:1px solid var(--line)}
+.seg button{padding:6px 14px;border-radius:999px;font-weight:800;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--a);color:#fff}
+.ag{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px dashed var(--line)}
+.ag:first-child{border-top:0}
+.ag .no{width:26px;height:26px;border-radius:50%;background:var(--a3);color:var(--a2);font-weight:900;font-size:13px;display:grid;place-items:center;flex:none}
+.ag .t{flex:1;min-width:0;word-break:break-all;font-weight:700}
+.ag .m{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ag .x{color:var(--muted);font-size:18px;padding:2px 6px}
+.addrow{display:flex;gap:6px;margin-top:8px}
+.addrow input{flex:1;min-width:0;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}
+.addrow select{border:2px solid var(--line);border-radius:14px;padding:8px;background:var(--card)}
+.est{background:linear-gradient(135deg,#fff7dc,#eef4ff);border-radius:16px;padding:14px;margin:14px 0;text-align:center;font-weight:700}
+@media (prefers-color-scheme:dark){.est{background:linear-gradient(135deg,#3a3013,#17284d)}}
+.est b{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
+.empty{font-size:13px;color:var(--muted);padding:4px}
+
+/* 会議中 */
+.run{text-align:center;position:relative;overflow:hidden;background:linear-gradient(180deg,#eaf1ff,var(--card) 70%)}
+.run.over{background:linear-gradient(180deg,#ffece9,var(--card) 70%)}
+.run.paused{background:linear-gradient(180deg,#eef0f4,var(--card) 70%)}
+@media (prefers-color-scheme:dark){.run{background:linear-gradient(180deg,#16274d,var(--card) 70%)}.run.over{background:linear-gradient(180deg,#43201d,var(--card) 70%)}.run.paused{background:linear-gradient(180deg,#222a3a,var(--card) 70%)}}
+.rtitle{font-weight:800;font-size:18px}
+.rtitle small{display:block;font-size:13px;color:var(--muted);font-weight:700}
+.mascot{width:120px;margin:6px auto 0}
+.mascot svg{width:100%;height:auto;display:block}
+.yen{font-size:clamp(44px,13vw,72px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:.01em}
+.yen.red{color:var(--r)}
+.per{font-size:14px;color:var(--muted);font-weight:700;margin:4px 0 12px}
+.gauge{height:16px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden;position:relative}
+.gauge i{display:block;height:100%;border-radius:999px;background:var(--a);transition:width .4s}
+.gauge i.red{background:var(--r)}
+.gl{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-top:5px;font-weight:800;font-variant-numeric:tabular-nums}
+.gl .red{color:var(--r)}
+.ctrl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.pplrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;font-weight:700;font-size:14px;color:var(--muted)}
+.ag.cur{background:var(--a3);border-radius:12px;border-top-color:transparent}
+.ag.done .t{color:var(--muted);text-decoration:line-through}
+.ag .rm{font-size:12px;font-weight:800;color:var(--muted);display:block}
+.ag .rm.red{color:var(--r)}
+.dec{display:flex;gap:8px;align-items:flex-start;padding:7px 2px;border-top:1px dashed var(--line)}
+.dec:first-child{border-top:0}
+.dec .t{flex:1;word-break:break-all}
+.pulse{animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,93,108,.55)}50%{box-shadow:0 0 0 14px rgba(255,93,108,0)}}
+
+/* 数字のタイル */
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:600px){.tiles.t4{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--bg);border-radius:16px;padding:12px;border:1px solid var(--line)}
+.tile .k{font-size:12px;color:var(--muted);font-weight:700}
+.tile .v{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
+.tile .v small{font-size:13px;font-weight:700;margin-left:2px}
+.tile.gold{background:#fff6d8;border-color:#f3e2a0}
+@media (prefers-color-scheme:dark){.tile.gold{background:#3a3013;border-color:#574818}}
+.monthnav{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
+.monthnav b{font-size:20px;min-width:150px;text-align:center}
+.monthnav button{width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:18px;font-weight:900}
+.mt{display:flex;gap:10px;align-items:center;padding:11px 4px;border-top:1px solid var(--line);width:100%;text-align:left}
+.mt:first-child{border-top:0}
+.mt .d{font-size:12px;color:var(--muted);font-weight:800;width:44px;flex:none;text-align:center;line-height:1.3}
+.mt .d b{display:block;font-size:18px;color:var(--text)}
+.mt .bd{flex:1;min-width:0}
+.mt .bd b{display:block;word-break:break-all}
+.mt .bd span{font-size:12.5px;color:var(--muted);font-weight:700}
+.mt .c{font-weight:900;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.mt .c small{display:block;font-size:12px}
+
+/* ヒント */
+.idea{padding:12px 2px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.idea:first-child{border-top:0}
+.idea .ic{font-size:24px;flex:none;width:34px;text-align:center}
+.idea .bd{flex:1;min-width:0}
+.idea .tt{font-weight:800}
+.idea .dd{font-size:13px;color:var(--muted);margin-top:2px}
+.idea .st{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.idea.trying{background:linear-gradient(90deg,rgba(47,111,224,.1),transparent);border-radius:12px}
+.idea.done2{background:linear-gradient(90deg,rgba(34,181,115,.12),transparent);border-radius:12px}
+.dq{font-size:18px;font-weight:800;text-align:center;margin:6px 0 12px}
+.dres{text-align:center;padding:6px 0}
+.dres .ic{font-size:44px}
+.dres b{display:block;font-size:21px;margin:4px 0}
+.prog{display:flex;gap:5px;justify-content:center;margin-bottom:8px}
+.prog i{width:28px;height:6px;border-radius:9px;background:var(--line)}
+.prog i.on{background:var(--a)}
+
+/* ナビ */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav.tabs .in{display:flex;max-width:520px;width:100%}
+nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;font-size:11px;font-weight:800;color:var(--muted);border-radius:14px}
+nav.tabs button span{font-size:22px;line-height:1.1;filter:grayscale(1);opacity:.7}
+nav.tabs button.on{color:var(--a2);background:var(--a3)}
+nav.tabs button.on span{filter:none;opacity:1}
+nav.tabs button .live{width:8px;height:8px;border-radius:50%;background:var(--r);display:inline-block;margin-left:3px;vertical-align:middle}
+
+/* シート */
+.sheet-bg{position:fixed;inset:0;background:rgba(10,18,40,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .25s ease}
+@media (min-width:600px){.sheet-bg{align-items:center}.sheet{border-radius:24px}}
+.sheet h3{margin:0 0 10px;font-size:19px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2538;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:300;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw;text-align:center;animation:up .25s}
+canvas.preview{width:100%;max-width:340px;border-radius:18px;display:block;margin:0 auto 12px;box-shadow:var(--shadow)}
+.sumbig{text-align:center;margin:4px 0 12px}
+.sumbig .k{font-weight:800;color:var(--muted);font-size:14px}
+.sumbig .v{font-size:46px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.rate{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.rate .chip{font-size:14px}
+.year{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin:10px 0;font-size:14px;font-weight:700}
+.year b{font-variant-numeric:tabular-nums}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+.confetti i{position:absolute;top:-40px;font-style:normal;font-size:26px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+
+/* 大画面モード */
+#big{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 0%,#1d3f8f,#0a1430 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4vh 4vw}
+#big.over{background:radial-gradient(circle at 50% 0%,#8f2a2a,#2a0b0b 70%)}
+#big .bt{font-size:min(4vw,5vh);font-weight:800;opacity:.9}
+#big .bk{font-size:min(3vw,3.6vh);font-weight:800;opacity:.75;margin-top:2vh}
+#big .by{font-size:min(17vw,22vh);font-weight:900;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:.01em;color:#ffd56a}
+#big .bp{font-size:min(3.4vw,4vh);font-weight:800;opacity:.9;margin-top:1.5vh;font-variant-numeric:tabular-nums}
+#big .bbar{width:min(80vw,120vh);height:min(2vw,2.4vh);border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin:3vh auto 1.4vh}
+#big .bbar i{display:block;height:100%;background:#7fb0ff;border-radius:99px;transition:width .4s}
+#big.over .bbar i{background:#ff8b8b}
+#big .bi{font-size:min(3.6vw,4.4vh);font-weight:800;margin-top:2vh;min-height:1.4em}
+#big .bi b{color:#ffd56a;font-variant-numeric:tabular-nums}
+#big .bx{position:absolute;top:16px;right:16px;display:flex;gap:8px}
+#big .bx button{color:#fff;background:rgba(255,255,255,.15);border-radius:999px;padding:8px 16px;font-weight:800}
+#big .qrbox{position:absolute;right:2.5vw;bottom:3vh;background:#fff;color:#1d2538;border-radius:16px;padding:10px 10px 6px;text-align:center;font-size:min(1.6vw,2vh);font-weight:800;line-height:1.3}
+#big .qrbox svg{width:min(12vw,16vh);height:auto;display:block}
+#big .bm{width:min(14vw,17vh);margin-bottom:1vh}
+
+/* 使い方ツアー */
+.tdim{position:fixed;background:rgba(8,14,32,.66);z-index:200;transition:all .3s ease}
+.tring{position:fixed;z-index:201;border-radius:18px;box-shadow:0 0 0 3px #ffc53d,0 0 26px 4px rgba(255,197,61,.55);transition:all .3s ease}
+.tbub{position:fixed;z-index:202;background:var(--card);color:var(--text);border-radius:20px;padding:16px 16px 12px;box-shadow:0 14px 40px rgba(0,0,0,.35);width:min(360px,calc(100vw - 24px));transition:top .3s ease,left .3s ease}
+.tbub .th{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.tbub .th svg{width:44px;flex:none}
+.tbub .th b{font-size:17px;line-height:1.35}
+.tbub .tx{font-size:14.5px;line-height:1.7}
+.tbub .tf{display:flex;align-items:center;gap:6px;margin-top:12px}
+.tbub .dots{margin-right:auto;font-size:13px;font-weight:800;color:var(--muted);white-space:nowrap}
+.qrbig{background:#fff;border-radius:18px;padding:12px;width:220px;margin:6px auto 10px;box-shadow:var(--shadow)}
+.qrbig svg{display:block;width:100%;height:auto}
+.urlbox{font-weight:800;text-align:center;word-break:break-all;font-size:14px;margin-bottom:10px}
+
+/* 印刷 */
+#print{display:none}
+@media print{
+  body *{visibility:hidden}
+  #print,#print *{visibility:visible}
+  #print{display:block;position:absolute;left:0;top:0;width:100%;color:#000;background:#fff;font-size:11pt}
+  nav.tabs{display:none}
+  #print .fly{width:100%;font-family:var(--font);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .fly *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@page{size:A4;margin:12mm}
+.fly .ftop{background:linear-gradient(135deg,#e3ecff,#fff3c4);border-radius:9mm;padding:7mm 8mm 6mm;display:flex;gap:7mm;align-items:center}
+.fly .ftop svg{width:44mm;flex:none}
+.fly .fcatch{font-size:15pt;font-weight:800;color:#1f55b8}
+.fly .ftitle{font-size:40pt;font-weight:900;line-height:1.1;margin:1mm 0 2mm;color:#1d2538}
+.fly .fsub{font-size:13.5pt;font-weight:700;color:#333;line-height:1.6}
+.fly .fq{text-align:center;font-size:16pt;font-weight:900;margin:5mm 0 0;color:#1d2538}
+.fly .fq b{color:#d64550;font-size:22pt}
+.fly .fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:4mm;margin:5mm 0}
+.fly .fcell{border:0.5mm solid #cfdcf5;border-radius:6mm;padding:4mm 5mm}
+.fly .fcell b{font-size:15pt;display:block;margin-bottom:2mm}
+.fly .fcell span{font-size:11pt;color:#444;line-height:1.65}
+.fly .fbottom{display:flex;gap:8mm;align-items:center;border:0.9mm solid #2f6fe0;border-radius:7mm;padding:6mm 7mm}
+.fly .fbottom svg{width:42mm;height:42mm;flex:none}
+.fly .fsteps{font-size:12.5pt;line-height:1.85;flex:1}
+.fly .fsteps b{color:#1f55b8;font-size:15pt}
+.fly .furl{font-size:11.5pt;font-weight:800;margin-top:2mm;word-break:break-all}
+.fly .fnote{display:flex;gap:3mm;flex-wrap:wrap;margin-top:5mm;justify-content:center}
+.fly .fnote span{background:#eaf1ff;border-radius:99px;padding:2mm 5mm;font-size:11.5pt;font-weight:800;color:#1f55b8}
+.fly .ffoot{text-align:center;font-size:10.5pt;color:#666;margin-top:4mm}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" id="logo"></div>
+    <div class="hdr-r"><button class="helpbtn" id="helpbtn" aria-label="使い方">？</button></div>
+  </header>
+  <main id="view"></main>
+</div>
+<nav class="tabs"><div class="in" id="tabs"></div></nav>
+<div id="print"></div>
+
+<script>
+'use strict';
+/* ================= データ ================= */
+const KEY='kaigimeter.v1';   // 保存場所の名前は変えない（変えると記録が消えて見える）
+const APP_URL='https://zoemon-lab.github.io/kaigi-meter/';
+const DEF={set:{ok:false,toured:false,wage:3500,people:8,mode:'yen',sound:true},draft:null,cur:null,hist:[],tips:{},tab:'home'};
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object'){const o=Object.assign({},DEF,s);o.set=Object.assign({},DEF.set,s.set||{});o.hist=Array.isArray(s.hist)?s.hist:[];o.tips=s.tips||{};return o}}catch(_){}
+  return JSON.parse(JSON.stringify(DEF));
+}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){toast('保存できませんでした（ブラウザの設定を確認してください）')}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>Date.now();
+const WD='日月火水木金土';
+const MIN=60000,HOUR=3600000;
+
+/* ================= 計算 ================= */
+// 会議中のデータ：pm＝人×ミリ秒（延べ時間）。人数が途中で変わっても正しく足せるように、変わるたびに締める
+function running(c){return c&&!c.pausedAt}
+function elapsed(c){return (c.pausedAt||now())-c.start-c.pausedTotal}
+function personMs(c){return c.pmAcc+(running(c)?(now()-c.pmSince)*c.people:0)}
+function itemUsed(c,i){const it=c.items[i];return it.acc+(i===c.ci&&running(c)?now()-c.itemSince:0)}
+function flush(c){const t=now();if(running(c)){c.pmAcc+=(t-c.pmSince)*c.people;if(c.ci>=0&&c.items[c.ci])c.items[c.ci].acc+=t-c.itemSince}c.pmSince=t;c.itemSince=t}
+const costOf=(pm,wage)=>pm/HOUR*wage;
+function yen(n){return '¥'+Math.floor(n).toLocaleString('ja-JP')}
+function mh(pm){const h=pm/HOUR;return h<10?(Math.round(h*10)/10).toFixed(1):Math.round(h).toLocaleString('ja-JP')}
+function hm(ms){const m=Math.round(ms/MIN);if(m<60)return m+'分';return Math.floor(m/60)+'時間'+(m%60?String(m%60).padStart(2,'0')+'分':'')}
+function clock(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(ss).padStart(2,'0')}
+// 「金額」か「延べ時間」か、設定に合わせて見せる
+function bigVal(pm,wage){return S.set.mode==='time'?'延べ'+mh(pm)+'時間':yen(costOf(pm,wage))}
+function perMin(people,wage){return S.set.mode==='time'?`1分ごとに 延べ${people}分`:`1分ごとに ${yen(people*wage/60)}`}
+const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+/* ================= キャラクター（ストップウォッチの「メーターくん」） ================= */
+function meterSVG(mood='calm',cls=''){
+  const face={calm:'#ffffff',happy:'#ffffff',sweat:'#fff1ef',party:'#ffffff'}[mood]||'#fff';
+  const ring=mood==='sweat'?'#ff5d6c':'#2f6fe0';
+  const mouth={
+    calm:'<path d="M50 80 Q60 88 70 80" stroke="#1d2538" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+    happy:'<path d="M48 77 Q60 93 72 77 Z" fill="#1d2538"/><path d="M53 84 Q60 89 67 84" fill="#ff8a8a"/>',
+    party:'<path d="M46 76 Q60 96 74 76 Z" fill="#1d2538"/><path d="M52 85 Q60 91 68 85" fill="#ff8a8a"/>',
+    sweat:'<path d="M49 84 q4-5 8 0 t8 0 t8 0" stroke="#1d2538" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+  }[mood]||'';
+  const eyes=mood==='happy'||mood==='party'
+    ?'<path d="M42 64 q6-7 12 0" stroke="#1d2538" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M66 64 q6-7 12 0" stroke="#1d2538" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    :'<circle cx="48" cy="64" r="5" fill="#1d2538"/><circle cx="72" cy="64" r="5" fill="#1d2538"/><circle cx="49.6" cy="62.4" r="1.6" fill="#fff"/><circle cx="73.6" cy="62.4" r="1.6" fill="#fff"/>';
+  const extra=mood==='sweat'?'<path d="M95 40 q6 10 0 14 q-6-4 0-14z" fill="#6cb6ff"/>':mood==='party'?'<text x="4" y="30" font-size="20">✨</text><text x="96" y="26" font-size="18">🎉</text>':'';
+  return `<svg class="${cls}" viewBox="0 0 120 122" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect x="51" y="6" width="18" height="12" rx="4" fill="${ring}"/><rect x="56" y="14" width="8" height="8" fill="${ring}"/>
+    <rect x="88" y="18" width="12" height="9" rx="3" fill="${ring}" transform="rotate(40 94 22)"/>
+    <circle cx="60" cy="68" r="44" fill="${face}" stroke="${ring}" stroke-width="8"/>
+    <path d="M60 30 v6 M98 68 h-6 M22 68 h6" stroke="#c4d2ee" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="38" cy="78" r="6" fill="#ffb3b8" opacity=".7"/><circle cx="82" cy="78" r="6" fill="#ffb3b8" opacity=".7"/>
+    ${eyes}${mouth}
+    <circle cx="96" cy="100" r="17" fill="#ffc53d" stroke="#e0a100" stroke-width="3"/>
+    <text x="96" y="107.5" font-size="21" font-weight="900" text-anchor="middle" fill="#7a5200" font-family="sans-serif">¥</text>
+    ${extra}</svg>`;
+}
+
+/* ================= ひな形・ヒント ================= */
+const TPL=[
+  {n:'職員会議',p:25,m:60,ic:'🏫'},
+  {n:'学年会',p:5,m:30,ic:'👥'},
+  {n:'教科会・部会',p:5,m:30,ic:'📚'},
+  {n:'行事の打ち合わせ',p:10,m:30,ic:'🎌'},
+  {n:'校内研修',p:25,m:90,ic:'🧑‍🏫'},
+  {n:'委員会',p:7,m:30,ic:'📝'}
+];
+const IDEAS=[
+  ['⏰','終わる時刻を先に決めて、全員に見せる','「16:30まで」と黒板やホワイトボードに書くだけで、話が短くなります。'],
+  ['📋','議題ごとに「何分」と「決めること」を書く','報告・相談・決定を分けると、だらだら話が減ります。このアプリの議題タイマーで。'],
+  ['📨','報告事項は紙・チャットで先に配る','読めばわかることは、会議で読み上げない。質問だけチャットで受けます。'],
+  ['📖','資料は前の日までに配り、読んでくる前提に','会議の時間は「読む」ではなく「決める」に使います。'],
+  ['🙋','参加者をしぼる','関係する人だけで決めて、ほかの人には決まったことだけを伝えます。'],
+  ['🧍','学年の打ち合わせは立ったまま15分','座らないだけで、自然と短くなります。'],
+  ['✅','最後の1分で「決まったこと」を読み上げる','言った・言わないを防げて、議事録も短くてすみます。'],
+  ['🗓️','定例会議は「議題がなければ中止」','中止の連絡は前日までに。浮いた時間はそのまま自分の仕事に。'],
+  ['🧾','行事の反省はアンケートフォームで','1人ずつ話してもらうより、先に書いてもらって集計だけ共有します。'],
+  ['🔁','去年の資料をそのまま使う','変えるところだけを話し合います。'],
+  ['⏱️','時間になったら途中でも終わる','続きは次回か、担当者に任せます。'],
+  ['🗳️','小さなことは担当者に任せる','「全員で決めなくてよいこと」をあらかじめ決めておきます。'],
+  ['💻','オンラインやチャットで済ませる','時間も場所もしばらず、移動もなし。'],
+  ['🔔','勤務時間外に会議を入れない','始まりも終わりも、勤務時間の中におさめます。']
+];
+// 会議ひつよう診断
+const DIAG={
+  q1:{q:'この会議で「決めること」はありますか？',yes:'q2',no:'q1b',yl:'ある',nl:'ない（報告・連絡だけ）'},
+  q1b:{q:'顔を合わせないと伝わらない内容ですか？',yes:'r_short',no:'r_mail',yl:'はい',nl:'いいえ'},
+  q2:{q:'参加者全員の意見が必要ですか？',yes:'q3',no:'r_small',yl:'はい',nl:'一部の人でいい'},
+  q3:{q:'資料を前の日までに配れますか？',yes:'r_pre',no:'r_meet',yl:'配れる',nl:'むずかしい'},
+  r_mail:{ic:'📨',t:'メール・チャット・紙で十分！',d:'報告だけなら、会議は開かなくてOK。読めばわかる形で配って、質問だけチャットで受けましょう。',min:0},
+  r_short:{ic:'⏱️',t:'15分の短い会議に',d:'伝えることを3つ以内にしぼって、立ったままでも。',min:15},
+  r_small:{ic:'🙋',t:'関係者だけ、少人数で',d:'全員はいりません。決めた人が、決まったことだけを全体に知らせましょう。',min:20},
+  r_pre:{ic:'📖',t:'会議にしよう：30分以内で',d:'資料は前の日に配って読んでくる前提に。会議では「決めること」だけを話します。',min:30},
+  r_meet:{ic:'📋',t:'会議にしよう：終わる時刻を先に決めて',d:'議題ごとに時間を決め、最後の1分で「決まったこと」を読み上げましょう。',min:45}
+};
+const RATE={need:'🙆 必要だった',mail:'📨 メールでよかった',none:'🙅 なくてよかった'};
+
+/* ================= 画面 ================= */
+const TABS=[['home','⏱️','かいぎ'],['log','📊','きろく'],['tips','💡','ヒント'],['set','⚙️','せってい']];
+let LOGM=null,DG={node:'q1',path:[]},YC={p:5,m:30,n:35};
+function render(){
+  $('#logo').innerHTML=`${meterSVG(S.cur?(isOver()?'sweat':'calm'):'happy')}<div>カイギメーター<small>この会議、いくら？</small></div>`;
+  $('#tabs').innerHTML=TABS.map(([k,ic,l])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}"><span>${ic}</span>${l}${k==='home'&&S.cur?'<i class="live"></i>':''}</button>`).join('');
+  const v=$('#view');
+  if(S.tab==='home')v.innerHTML=S.cur?viewRun():viewNew();
+  else if(S.tab==='log')v.innerHTML=viewLog();
+  else if(S.tab==='tips')v.innerHTML=viewTips();
+  else v.innerHTML=viewSet();
+  tick();
+}
+function isOver(){const c=S.cur;return c&&c.plan>0&&elapsed(c)>c.plan*MIN}
+function draft(){
+  if(!S.draft)S.draft={title:'',people:S.set.people,plan:30,items:[]};
+  return S.draft;
+}
+function viewNew(){
+  const d=draft();
+  const pm=d.people*d.plan*MIN,ms=monthStats(new Date());
+  const sumItems=d.items.reduce((a,b)=>a+b.min,0);
+  return `<section class="card" id="newcard">
+    <h2>🆕 これから会議 <span class="sub">人件費が1秒ごとに見えます</span></h2>
+    <div class="chips" id="tpls">${TPL.map((t,i)=>`<button class="chip ${d.title===t.n?'on':''}" data-act="tpl" data-i="${i}">${t.ic} ${t.n}</button>`).join('')}</div>
+    <div class="field" style="margin-top:8px"><label for="nc_title">会議の名前</label><input type="text" class="wide" id="nc_title" data-f="title" maxlength="40" placeholder="例：5年 学年会" value="${esc(d.title)}"></div>
+    <div class="field" id="nc_people"><label>参加人数</label><div class="step"><button data-act="dp" data-v="-1" aria-label="へらす">−</button><b id="nc_pv">${d.people}</b>人<button data-act="dp" data-v="1" aria-label="ふやす">＋</button></div></div>
+    <div class="field" id="nc_plan"><label>予定の時間</label><div class="chips">${[15,30,45,60,90].map(m=>`<button class="chip ${d.plan===m?'on':''}" data-act="plan" data-v="${m}">${m}分</button>`).join('')}<input type="number" id="nc_min" data-f="plan" min="1" max="600" value="${d.plan}" style="width:76px;border:2px solid var(--line);border-radius:12px;padding:6px 8px;background:var(--card)" aria-label="予定の分"></div></div>
+    <div id="nc_agenda" style="padding-top:10px;border-top:1px solid var(--line)">
+      <div class="row" style="justify-content:space-between"><b>議題 <span class="small muted">（なくてもOK）</span></b>${d.items.length?`<span class="small muted">合計 ${sumItems}分${sumItems>d.plan?' <b style="color:var(--r)">予定より長い</b>':''}</span>`:''}</div>
+      <div>${d.items.map((it,i)=>`<div class="ag"><span class="no">${i+1}</span><span class="t">${esc(it.t)}</span><span class="m">${it.min}分</span><button class="x" data-act="delitem" data-i="${i}" aria-label="けす">×</button></div>`).join('')}</div>
+      <div class="addrow"><input id="nc_item" maxlength="40" placeholder="議題を入れる（例：運動会の係分担）" enterkeyhint="done"><select id="nc_imin" aria-label="議題の分">${[3,5,10,15,20,30].map(m=>`<option value="${m}" ${m===10?'selected':''}>${m}分</option>`).join('')}</select><button class="btn sm" data-act="additem">追加</button></div>
+    </div>
+    <div class="est" id="nc_est">${estHTML(d)}</div>
+    <div style="text-align:center"><button class="btn main big" data-act="start">▶ 会議スタート</button></div>
+  </section>
+  <section class="card" id="monthmini"><h2>📅 今月の会議 <span class="sub"><button class="link small" data-tab="log">くわしく</button></span></h2>
+    <div class="tiles"><div class="tile"><div class="k">回数</div><div class="v">${ms.n}<small>回</small></div></div>
+    <div class="tile"><div class="k">会議の時間</div><div class="v">${hm(ms.ms)}</div></div>
+    <div class="tile gold"><div class="k">${S.set.mode==='time'?'延べ時間':'人件費'}</div><div class="v">${S.set.mode==='time'?mh(ms.pm)+'<small>時間</small>':yen(ms.cost)}</div></div>
+    <div class="tile"><div class="k">メールでよかった</div><div class="v">${ms.mail}<small>回</small></div></div></div>
+  </section>
+  <section class="card" id="diaglink"><h2>🤔 その会議、本当に必要？</h2><div class="small muted">4つの質問で「メールで十分」「少人数で」「15分で」などを診断します。</div><div style="margin-top:10px"><button class="btn" data-act="godiag">会議ひつよう診断へ</button></div></section>
+  <section class="card" id="distcard"><h2>📣 同僚の先生に配る</h2><div class="small muted">QRコード・リンク・A4チラシで、職員会議の前に広められます。</div><div style="margin-top:10px"><button class="btn" data-act="dist">配る</button></div></section>`;
+}
+function estHTML(d){
+  const pm=d.people*d.plan*MIN;
+  return `予定どおりに終われば<br><b>${bigVal(pm,S.set.wage)}</b><div class="small muted" style="margin-top:4px">${perMin(d.people,S.set.wage)}${S.set.mode==='time'?'':` ・ 延べ${mh(pm)}時間`}　<button class="link small" data-tab="set">時給 ${S.set.wage.toLocaleString()}円</button></div>`;
+}
+function viewRun(){
+  const c=S.cur;
+  return `<section class="card run" id="runcard">
+    <div class="rtitle">${esc(c.title||'会議')}<small>${new Date(c.start).getHours()}:${String(new Date(c.start).getMinutes()).padStart(2,'0')} 開始 ・ 予定 ${c.plan}分</small></div>
+    <div class="mascot" id="r_m">${meterSVG('calm')}</div>
+    <div class="yen" id="r_yen">¥0</div>
+    <div class="per" id="r_per"></div>
+    <div class="gauge"><i id="r_bar"></i></div>
+    <div class="gl"><span id="r_el"></span><span id="r_rem"></span></div>
+    <div class="ctrl" id="r_ctrl">
+      <button class="btn" data-act="pause" id="r_pause">${c.pausedAt?'▶ 再開':'⏸ 一時停止'}</button>
+      ${c.items.length?`<button class="btn" data-act="next">⏭ 次の議題</button>`:''}
+      <button class="btn" data-act="big">🖥️ 大画面</button>
+      <button class="btn warn" data-act="end">■ 終了</button>
+    </div>
+    <div class="pplrow" id="r_ppl">参加人数 <span class="step"><button data-act="cp" data-v="-1" aria-label="へらす">−</button><b>${c.people}</b><button data-act="cp" data-v="1" aria-label="ふやす">＋</button></span>人</div>
+  </section>
+  <section class="card" id="agcard"><h2>📋 議題 <span class="sub">${c.items.length?'今の議題は青色':'なくてもOK'}</span></h2>
+    <div>${c.items.length?c.items.map((it,i)=>`<div class="ag ${i===c.ci?'cur':i<c.ci||c.ci<0&&it.acc>0?'done':''}"><span class="no">${i+1}</span><span class="t">${esc(it.t)}<span class="rm" id="it_${i}"></span></span><span class="m">${it.min}分</span>${i!==c.ci?`<button class="btn sm ghost" data-act="goitem" data-i="${i}">ここへ</button>`:''}</div>`).join(''):'<div class="empty">議題を入れると、議題ごとの残り時間が出ます。</div>'}</div>
+    <div class="addrow"><input id="r_item" maxlength="40" placeholder="議題を追加" enterkeyhint="done"><select id="r_imin" aria-label="議題の分">${[3,5,10,15,20,30].map(m=>`<option value="${m}" ${m===5?'selected':''}>${m}分</option>`).join('')}</select><button class="btn sm" data-act="runadd">追加</button></div>
+  </section>
+  <section class="card" id="deccard"><h2>✅ 決まったこと <span class="sub">${c.decisions.length}個</span></h2>
+    <div>${c.decisions.map((t,i)=>`<div class="dec"><span>✅</span><span class="t">${esc(t)}</span><button class="x muted" data-act="deldec" data-i="${i}" aria-label="けす">×</button></div>`).join('')||'<div class="empty">決まったことを書いておくと、終わったあと議事メモとしてコピーできます。</div>'}</div>
+    <div class="addrow"><input id="r_dec" maxlength="80" placeholder="例：係分担は案のとおり" enterkeyhint="done"><button class="btn sm main" data-act="adddec">追加</button></div>
+  </section>`;
+}
+function monthStats(d){
+  const y=d.getFullYear(),m=d.getMonth();
+  const L=S.hist.filter(h=>{const t=new Date(h.start);return t.getFullYear()===y&&t.getMonth()===m});
+  const r={list:L,n:L.length,ms:0,pm:0,cost:0,mail:0,mailCost:0,mailPm:0,over:0,overN:0,dec:0};
+  L.forEach(h=>{r.ms+=h.ms;r.pm+=h.pm;const c=costOf(h.pm,h.wage);r.cost+=c;r.dec+=h.decisions.length;
+    if(h.rate==='mail'||h.rate==='none'){r.mail++;r.mailCost+=c;r.mailPm+=h.pm}
+    if(h.plan>0){r.overN++;r.over+=h.ms-h.plan*MIN}});
+  return r;
+}
+function viewLog(){
+  if(!LOGM){const n=new Date();LOGM=[n.getFullYear(),n.getMonth()]}
+  const ms=monthStats(new Date(LOGM[0],LOGM[1],1));
+  const fy=fyStats();
+  const tm=S.set.mode==='time';
+  return `<section class="card" id="logsum">
+    <div class="monthnav"><button data-act="mprev" aria-label="前の月">‹</button><b>${LOGM[0]}年${LOGM[1]+1}月</b><button data-act="mnext" aria-label="次の月">›</button></div>
+    <div class="tiles t4">
+      <div class="tile"><div class="k">会議の回数</div><div class="v">${ms.n}<small>回</small></div></div>
+      <div class="tile"><div class="k">会議の時間</div><div class="v">${hm(ms.ms)}</div></div>
+      <div class="tile"><div class="k">延べ時間</div><div class="v">${mh(ms.pm)}<small>時間</small></div></div>
+      <div class="tile gold"><div class="k">${tm?'決まったこと':'人件費'}</div><div class="v">${tm?ms.dec+'<small>個</small>':yen(ms.cost)}</div></div>
+    </div>
+    <div class="year">📨 「メール・なくてよかった」会議：<b>${ms.mail}回</b>（${tm?'延べ'+mh(ms.mailPm)+'時間':yen(ms.mailCost)}）<br>
+    ⏱️ 予定との差（平均）：<b>${ms.overN?fmtDiff(ms.over/ms.overN):'—'}</b>
+    ${ms.dec&&!tm?`<br>✅ 決まったこと1つあたり：<b>${yen(ms.cost/ms.dec)}</b>`:''}</div>
+    <div class="small muted">今年度（4月から）：${fy.n}回・${hm(fy.ms)}・延べ${mh(fy.pm)}時間${tm?'':'・'+yen(fy.cost)}</div>
+  </section>
+  <section class="card" id="loglist"><h2>🗂️ 会議の記録 <span class="sub">タップでくわしく</span></h2>
+    ${ms.list.length?ms.list.slice().sort((a,b)=>b.start-a.start).map(h=>{const t=new Date(h.start);return `<button class="mt" data-act="openrec" data-id="${h.id}"><span class="d">${WD[t.getDay()]}<b>${t.getDate()}</b></span><span class="bd"><b>${esc(h.title||'会議')}</b><span>${hm(h.ms)}・${h.people}人${h.plan?'・予定'+h.plan+'分':''}${h.rate?'・'+RATE[h.rate].split(' ')[0]:''}</span></span><span class="c">${tm?'延べ'+mh(h.pm)+'時間':yen(costOf(h.pm,h.wage))}<small class="muted">${h.decisions.length?'✅'+h.decisions.length:''}</small></span></button>`}).join(''):'<div class="empty">この月の会議はまだありません。</div>'}
+  </section>
+  <section class="card" id="exportcard"><h2>📤 書き出し</h2><div class="small muted">会議の記録をCSV（Excelで開ける形）で保存します。会議を見直す話し合いの資料にどうぞ。</div><div class="row" style="margin-top:10px"><button class="btn" data-act="csv">CSVで保存</button></div></section>`;
+}
+function fyStats(){
+  const n=new Date(),fy=n.getMonth()<3?n.getFullYear()-1:n.getFullYear(),from=new Date(fy,3,1).getTime();
+  const L=S.hist.filter(h=>h.start>=from);
+  return {n:L.length,ms:L.reduce((a,h)=>a+h.ms,0),pm:L.reduce((a,h)=>a+h.pm,0),cost:L.reduce((a,h)=>a+costOf(h.pm,h.wage),0)};
+}
+function fmtDiff(ms){const m=Math.round(ms/MIN);return m>0?`${m}分オーバー`:m<0?`${-m}分早く終了`:'ぴったり'}
+function viewTips(){
+  const node=DIAG[DG.node],isRes=!node.q;
+  const ypm=YC.p*YC.m*MIN*YC.n;
+  return `<section class="card" id="diagcard"><h2>🤔 会議ひつよう診断</h2>
+    ${isRes?`<div class="dres"><div class="ic">${node.ic}</div><b>${node.t}</b><div class="small muted">${node.d}</div>
+      <div class="row center" style="margin-top:12px">${node.min?`<button class="btn main" data-act="diaguse">この時間（${node.min}分）で準備する</button>`:''}<button class="btn ghost" data-act="diagre">もう一度</button></div></div>`
+    :`<div class="prog">${[0,1,2,3].map(i=>`<i class="${i<=DG.path.length?'on':''}"></i>`).join('')}</div><div class="dq">${node.q}</div>
+      <div class="row center"><button class="btn main" data-act="diag" data-v="yes">${node.yl}</button><button class="btn" data-act="diag" data-v="no">${node.nl}</button></div>
+      ${DG.path.length?'<div style="text-align:center;margin-top:8px"><button class="link small" data-act="diagback">ひとつ戻る</button></div>':''}`}
+  </section>
+  <section class="card" id="yearcard"><h2>🧮 定例会議の年間コスト</h2>
+    <div class="field"><label>人数</label><div class="step"><button data-act="yc" data-k="p" data-v="-1">−</button><b>${YC.p}</b>人<button data-act="yc" data-k="p" data-v="1">＋</button></div></div>
+    <div class="field"><label>1回の時間</label><div class="chips">${[15,30,45,60,90].map(m=>`<button class="chip ${YC.m===m?'on':''}" data-act="ycm" data-v="${m}">${m}分</button>`).join('')}</div></div>
+    <div class="field"><label>1年の回数</label><div class="chips">${[[35,'毎週'],[70,'週2回'],[11,'毎月']].map(([n,l])=>`<button class="chip ${YC.n===n?'on':''}" data-act="ycn" data-v="${n}">${l}（${n}回）</button>`).join('')}</div></div>
+    <div class="est" style="margin-bottom:0">1年で 延べ<b>${mh(ypm)}</b>時間<br><span style="font-size:20px;font-weight:900">${yen(costOf(ypm,S.set.wage))}</span>
+      <div class="small muted" style="margin-top:4px">10分短くするだけで、1年に 延べ${mh(YC.p*10*MIN*YC.n)}時間 生まれます</div></div>
+  </section>
+  <section class="card" id="ideas"><h2>💡 会議を短くするアイデア <span class="sub">できた ${Object.values(S.tips).filter(v=>v===2).length} / ${IDEAS.length}</span></h2>
+    ${IDEAS.map(([ic,t,d],i)=>{const st=S.tips[i]||0;return `<div class="idea ${st===1?'trying':st===2?'done2':''}"><div class="ic">${ic}</div><div class="bd"><div class="tt">${t}</div><div class="dd">${d}</div>
+      <div class="st"><button class="chip ${st===1?'on':''}" data-act="tip" data-i="${i}" data-v="1">やってみる</button><button class="chip ${st===2?'on':''}" data-act="tip" data-i="${i}" data-v="2">できた！</button></div></div></div>`}).join('')}
+  </section>`;
+}
+function viewSet(){
+  const s=S.set;
+  return `<section class="card" id="setwage"><h2>⚙️ 計算のしかた</h2>
+    <div class="field"><label for="s_wage">1人あたりの時給（円）<span class="hint">教員の平均年収（約650万円）÷ 1年の勤務時間（約1,880時間）から出した、およその目安です。</span></label><input type="number" id="s_wage" data-s="wage" min="500" max="20000" step="100" value="${s.wage}"></div>
+    <div class="field"><label>大きく見せる数字<span class="hint">金額を出しにくいときは「延べ時間」に</span></label><div class="seg"><button class="${s.mode==='yen'?'on':''}" data-act="mode" data-v="yen">金額</button><button class="${s.mode==='time'?'on':''}" data-act="mode" data-v="time">延べ時間</button></div></div>
+    <div class="field"><label for="s_ppl">はじめの参加人数</label><input type="number" id="s_ppl" data-s="people" min="1" max="200" value="${s.people}"></div>
+    <div class="field"><label for="s_snd">お知らせの音<span class="hint">予定の5分前・時間になったとき・議題の時間が来たとき</span></label><input type="checkbox" id="s_snd" data-s="sound" ${s.sound?'checked':''} style="width:24px;height:24px"></div>
+  </section>
+  <section class="card" id="setdist"><h2>📣 使い方・配る</h2><div class="row"><button class="btn" data-act="tour">使い方ツアー</button><button class="btn" data-act="dist">同僚の先生に配る</button></div></section>
+  <section class="card" id="setdata"><h2>🔒 データ</h2>
+    <div class="small muted">記録はこの端末の中だけに保存され、どこにも送信されません。機種変更のときはバックアップを保存して、新しい端末で戻してください。</div>
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="backup">バックアップを保存</button><button class="btn" data-act="restore">戻す</button><button class="btn ghost" data-act="wipe">すべて消す</button></div>
+    <input type="file" id="s_file" accept="application/json,.json" class="hide">
+  </section>
+  <div class="small muted" style="text-align:center">カイギメーター v1.0 ・ zoemon-lab</div>`;
+}
+
+/* ================= 会議の操作 ================= */
+function startMeeting(){
+  const d=draft();
+  const plan=Math.max(1,Math.min(600,parseInt(d.plan)||30));
+  const t=now();
+  S.cur={id:'m'+t,title:(d.title||'').trim()||'会議',people:d.people,wage:S.set.wage,plan,
+    items:d.items.map(it=>({t:it.t,min:it.min,acc:0})),ci:d.items.length?0:-1,
+    start:t,pausedAt:null,pausedTotal:0,pmAcc:0,pmSince:t,itemSince:t,decisions:[],warn:{},maxPeople:d.people};
+  S.draft=null;save();render();scrollTo(0,0);wake(true);
+  toast('スタート！ 1秒ごとに会議のコストが増えていきます');
+}
+function togglePause(){
+  const c=S.cur;if(!c)return;
+  if(c.pausedAt){c.pausedTotal+=now()-c.pausedAt;c.pausedAt=null;c.pmSince=now();c.itemSince=now()}
+  else{flush(c);c.pausedAt=now()}
+  save();render();if($('#big'))bigBuild();
+}
+function gotoItem(i){
+  const c=S.cur;if(!c)return;
+  flush(c);c.ci=i<c.items.length?i:-1;c.itemSince=now();save();render();if($('#big'))bigBuild();
+}
+function endMeeting(){
+  const c=S.cur;if(!c)return;
+  flush(c);
+  const ms=elapsed(c);
+  const rec={id:c.id,title:c.title,start:c.start,ms,pm:c.pmAcc,people:c.maxPeople||c.people,wage:c.wage,plan:c.plan,
+    items:c.items.map(it=>({t:it.t,min:it.min,ms:it.acc})),decisions:c.decisions.slice(),rate:''};
+  S.hist.push(rec);S.cur=null;save();wake(false);
+  if($('#big'))$('#big').remove();
+  render();openSummary(rec,true);
+  if(rec.plan&&ms<=rec.plan*MIN)confetti();
+}
+function confirmEnd(){
+  const bg=sheet(`<h3>会議を終了しますか？</h3><div class="small muted">記録して、かかった時間とコストのまとめを出します。</div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" id="ce_no">まだ続ける</button><button class="btn warn" id="ce_yes">終了する</button></div>`);
+  bg.querySelector('#ce_no').onclick=()=>bg.remove();
+  bg.querySelector('#ce_yes').onclick=()=>{bg.remove();endMeeting()};
+}
+
+/* ================= まとめ ================= */
+function openSummary(rec,fresh){
+  const cost=costOf(rec.pm,rec.wage),tm=S.set.mode==='time';
+  const diff=rec.plan?rec.ms-rec.plan*MIN:null,early=diff!==null&&diff<=0;
+  const t=new Date(rec.start);
+  const perDec=rec.decisions.length?cost/rec.decisions.length:0;
+  const bg=sheet(`<div style="text-align:center"><div style="width:96px;margin:0 auto">${meterSVG(early?'party':diff>5*MIN?'sweat':'happy')}</div>
+      <h3 style="margin:4px 0 0">${fresh?(early?'予定どおりに終わりました！':'おつかれさまでした'):esc(rec.title)}</h3>
+      <div class="small muted">${fresh?esc(rec.title)+' ・ ':''}${t.getMonth()+1}月${t.getDate()}日（${WD[t.getDay()]}）${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}〜</div></div>
+    <div class="sumbig"><div class="k">${tm?'この会議の延べ時間':'この会議の人件費'}</div><div class="v">${bigVal(rec.pm,rec.wage)}</div></div>
+    <div class="tiles">
+      <div class="tile"><div class="k">時間</div><div class="v">${hm(rec.ms)}</div></div>
+      <div class="tile"><div class="k">人数</div><div class="v">${rec.people}<small>人</small></div></div>
+      <div class="tile"><div class="k">延べ時間</div><div class="v">${mh(rec.pm)}<small>時間</small></div></div>
+      <div class="tile ${early?'gold':''}"><div class="k">予定との差</div><div class="v" style="font-size:19px">${diff===null?'—':fmtDiff(diff)}</div></div>
+    </div>
+    <div class="year">✅ 決まったこと：<b>${rec.decisions.length}個</b>${perDec&&!tm?`（1つあたり <b>${yen(perDec)}</b>）`:''}<br>
+      🔁 この会議が毎週あると、1年で <b>延べ${mh(rec.pm*35)}時間</b>${tm?'':`・<b>${yen(cost*35)}</b>`}</div>
+    <div style="text-align:center;font-weight:800;margin-top:6px">ふりかえり：この会議は…</div>
+    <div class="rate" id="su_rate">${Object.entries(RATE).map(([k,l])=>`<button class="chip ${rec.rate===k?'on':''}" data-r="${k}">${l}</button>`).join('')}</div>
+    <div class="row center" style="margin-top:12px">
+      <button class="btn main" id="su_memo">📋 議事メモをコピー</button>
+      <button class="btn" id="su_img">🖼️ シェア画像</button>
+    </div>
+    <div class="row center" style="margin-top:8px">${fresh?'':'<button class="link small" id="su_del">この記録を消す</button>'}<button class="btn ghost sm" id="su_close">とじる</button></div>`);
+  bg.querySelector('#su_rate').onclick=e=>{
+    const b=e.target.closest('[data-r]');if(!b)return;
+    const h=S.hist.find(x=>x.id===rec.id);if(!h)return;
+    h.rate=h.rate===b.dataset.r?'':b.dataset.r;rec.rate=h.rate;save();
+    bg.querySelectorAll('#su_rate .chip').forEach(x=>x.classList.toggle('on',x.dataset.r===h.rate));
+    if(h.rate==='mail'||h.rate==='none')toast('次は「会議ひつよう診断」で、開くか決めてみましょう');
+    if(S.tab==='log'||S.tab==='home')render();
+  };
+  bg.querySelector('#su_memo').onclick=()=>copyText(memoText(rec),'議事メモをコピーしました');
+  bg.querySelector('#su_img').onclick=()=>{bg.remove();openShare(rec)};
+  bg.querySelector('#su_close').onclick=()=>bg.remove();
+  const del=bg.querySelector('#su_del');
+  if(del)del.onclick=()=>{if(!confirm('この会議の記録を消しますか？'))return;S.hist=S.hist.filter(x=>x.id!==rec.id);save();bg.remove();render();toast('消しました')};
+}
+function memoText(r){
+  const t=new Date(r.start),e=new Date(r.start+r.ms),hh=d=>`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+  let s=`【${r.title}】${t.getMonth()+1}月${t.getDate()}日（${WD[t.getDay()]}）${hh(t)}〜${hh(e)}（${hm(r.ms)}・${r.people}人）\n`;
+  if(r.items.length){s+='\n■ 議題\n';r.items.forEach((it,i)=>{s+=`${i+1}. ${it.t}（予定${it.min}分／実際${Math.round(it.ms/MIN)}分）\n`})}
+  s+='\n■ 決まったこと\n'+(r.decisions.length?r.decisions.map(d=>'・'+d).join('\n'):'・なし')+'\n';
+  return s;
+}
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);toast(msg)}catch(_){prompt('コピーしてください',t)}
+}
+
+/* ================= シェア画像 ================= */
+function drawCard(r){
+  const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const g=cv.getContext('2d');
+  const F='"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif';
+  const grd=g.createLinearGradient(0,0,0,1350);grd.addColorStop(0,'#2f6fe0');grd.addColorStop(1,'#163a8a');
+  g.fillStyle=grd;g.fillRect(0,0,1080,1350);
+  g.fillStyle='rgba(255,255,255,.06)';for(let i=0;i<9;i++){g.beginPath();g.arc(120+i*130,1350-(i%3)*60,90,0,7);g.fill()}
+  const rr=(x,y,w,h,rad)=>{g.beginPath();g.moveTo(x+rad,y);g.arcTo(x+w,y,x+w,y+h,rad);g.arcTo(x+w,y+h,x,y+h,rad);g.arcTo(x,y+h,x,y,rad);g.arcTo(x,y,x+w,y,rad);g.closePath()};
+  g.fillStyle='#fff';rr(70,190,940,930,48);g.fill();
+  g.textAlign='center';g.fillStyle='#fff';g.font=`900 62px ${F}`;g.fillText('この会議、いくら？',540,125);
+  const tm=S.set.mode==='time',cost=costOf(r.pm,r.wage),diff=r.plan?r.ms-r.plan*MIN:null;
+  g.fillStyle='#6b768c';g.font=`800 40px ${F}`;g.fillText(r.title.length>16?r.title.slice(0,16)+'…':r.title,540,290);
+  g.fillStyle='#1d2538';g.font=`900 ${tm?120:150}px ${F}`;g.fillText(tm?`延べ${mh(r.pm)}時間`:yen(cost),540,470);
+  g.fillStyle='#6b768c';g.font=`800 38px ${F}`;g.fillText(tm?'みんなの時間の合計':`延べ${mh(r.pm)}時間分の人件費`,540,540);
+  const cells=[['時間',hm(r.ms)],['人数',r.people+'人'],['決まったこと',r.decisions.length+'個'],['予定との差',diff===null?'—':fmtDiff(diff)]];
+  cells.forEach(([k,v],i)=>{const x=110+(i%2)*440,y=600+Math.floor(i/2)*190;
+    g.fillStyle='#f0f4fc';rr(x,y,420,165,30);g.fill();
+    g.fillStyle='#6b768c';g.font=`800 32px ${F}`;g.fillText(k,x+210,y+58);
+    g.fillStyle=k==='予定との差'&&diff>0?'#e04454':'#1d2538';g.font=`900 ${v.length>7?46:58}px ${F}`;g.fillText(v,x+210,y+128)});
+  g.fillStyle='#1f55b8';g.font=`900 40px ${F}`;
+  g.fillText(r.rate?`ふりかえり：${RATE[r.rate].split(' ')[1]}`:tm?'':`毎週なら 1年で ${yen(cost*35)}`,540,1060);
+  g.fillStyle='#fff';g.font=`900 52px ${F}`;g.fillText('⏱️ カイギメーター',540,1215);
+  g.font=`700 32px ${F}`;g.globalAlpha=.85;g.fillText('先生の会議タイマー　zoemon-lab.github.io/kaigi-meter',540,1275);g.globalAlpha=1;
+  return cv;
+}
+function openShare(r){
+  const cv=drawCard(r);cv.className='preview';
+  const bg=sheet(`<h3>🖼️ シェア画像</h3><div id="sh_box"></div>
+    <div class="small muted" style="text-align:center;margin-bottom:10px">個人名や学校名が入っていないか確かめてから共有してください。</div>
+    <div class="row center"><button class="btn main" id="sh_go">共有・保存</button><button class="btn ghost" id="sh_close">とじる</button></div>`);
+  bg.querySelector('#sh_box').appendChild(cv);
+  bg.querySelector('#sh_close').onclick=()=>bg.remove();
+  bg.querySelector('#sh_go').onclick=()=>cv.toBlob(async b=>{
+    const f=new File([b],'kaigi-meter.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:'#カイギメーター'})}catch(_){}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kaigi-meter.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('画像を保存しました')}
+  },'image/png');
+}
+
+/* ================= 大画面モード ================= */
+function bigBuild(){
+  const c=S.cur;if(!c)return;
+  let el=$('#big');
+  if(!el){el=document.createElement('div');el.id='big';document.body.appendChild(el);wake(true)}
+  el.innerHTML=`<div class="bx">${c.items.length?'<button data-b="next">次の議題 ⏭</button>':''}<button data-b="pause">${c.pausedAt?'▶ 再開':'⏸ 一時停止'}</button><button data-b="close">もどる</button></div>
+    <div class="bm" id="b_m"></div>
+    <div class="bt">${esc(c.title)}・${c.people}人</div>
+    <div class="bk">${S.set.mode==='time'?'この会議のみんなの時間':'この会議の人件費'}</div>
+    <div class="by" id="b_y"></div>
+    <div class="bp" id="b_p"></div>
+    <div class="bbar"><i id="b_bar"></i></div>
+    <div class="bi" id="b_i"></div>
+    <div class="qrbox">${qrSVG(APP_URL)}カイギメーター</div>`;
+  el.onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;
+    if(b.dataset.b==='close'){el.remove();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+    else if(b.dataset.b==='pause')togglePause();
+    else if(b.dataset.b==='next')gotoItem(S.cur.ci+1)};
+  if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
+  tick();
+}
+
+/* ================= 1秒ごとの更新 ================= */
+let lastMood='';
+function tick(){
+  const c=S.cur;if(!c)return;
+  const el=elapsed(c),pm=personMs(c),plan=c.plan*MIN,over=el>plan;
+  const pct=Math.min(100,el/plan*100);
+  const mood=c.pausedAt?'calm':over?'sweat':'calm';
+  const val=bigVal(pm,c.wage);
+  const rem=over?`予定を ${clock(el-plan)} オーバー`:`あと ${Math.ceil((plan-el)/MIN)}分`;
+  if($('#r_yen')){
+    $('#r_yen').textContent=val;$('#r_yen').classList.toggle('red',over);
+    $('#r_per').textContent=c.pausedAt?'⏸ 一時停止中（お金は増えません）':perMin(c.people,c.wage)+(S.set.mode==='time'?'':` ・ 延べ${mh(pm)}時間`);
+    $('#r_bar').style.width=pct+'%';$('#r_bar').classList.toggle('red',over);
+    $('#r_el').textContent='経過 '+clock(el);
+    $('#r_rem').textContent=rem;$('#r_rem').className=over?'red':'';
+    $('#runcard').className='card run'+(c.pausedAt?' paused':over?' over':'');
+    if(lastMood!==mood){$('#r_m').innerHTML=meterSVG(mood);}
+    c.items.forEach((it,i)=>{const e=$('#it_'+i);if(!e)return;const u=itemUsed(c,i),lim=it.min*MIN;
+      if(i===c.ci){e.textContent=u>lim?`${clock(u-lim)} オーバー`:`のこり ${clock(lim-u)}`;e.className='rm'+(u>lim?' red':'')}
+      else e.textContent=it.acc>0?`使った時間 ${clock(u)}`:''});
+  }
+  const b=$('#big');
+  if(b){
+    b.classList.toggle('over',over);
+    $('#b_y').textContent=val;
+    $('#b_p').textContent=c.pausedAt?'⏸ 一時停止中':`経過 ${clock(el)}　／　${rem}`;
+    $('#b_bar').style.width=pct+'%';
+    if(lastMood!==mood||!$('#b_m').innerHTML)$('#b_m').innerHTML=meterSVG(mood);
+    const it=c.items[c.ci];
+    if(it){const u=itemUsed(c,c.ci),lim=it.min*MIN;$('#b_i').innerHTML=`議題 ${c.ci+1}/${c.items.length}：${esc(it.t)}　<b>${u>lim?clock(u-lim)+' オーバー':'のこり '+clock(lim-u)}</b>`}
+    else $('#b_i').textContent=c.items.length?'議題はすべて終わりました':'';
+  }
+  lastMood=mood;
+  if(c.pausedAt)return;
+  // お知らせ（1回ずつ）
+  const warn=(k,msg)=>{if(c.warn[k])return;c.warn[k]=1;save();toast(msg);beep()};
+  if(plan>5*MIN&&el>=plan-5*MIN&&el<plan)warn('p5','⏰ 予定の終わりまで、あと5分です');
+  if(over)warn('p0','🔔 予定の時間になりました。決まったことを確認して終わりましょう');
+  const it=c.items[c.ci];
+  if(it&&itemUsed(c,c.ci)>=it.min*MIN)warn('i'+c.ci,`📋 議題「${it.t}」の時間です`);
+}
+setInterval(tick,250);
+let AC=null;
+function beep(){
+  if(!S.set.sound)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.22].forEach(d=>{const o=AC.createOscillator(),gn=AC.createGain();o.frequency.value=880;o.type='sine';
+      gn.gain.setValueAtTime(.0001,AC.currentTime+d);gn.gain.exponentialRampToValueAtTime(.25,AC.currentTime+d+.02);gn.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d+.18);
+      o.connect(gn).connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.2)})}catch(_){}
+}
+let WL=null;
+async function wake(on){
+  try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}
+    else if(!on&&WL){await WL.release();WL=null}}catch(_){}
+}
+
+/* ================= 入力 ================= */
+document.addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tab]');
+  if(tb&&!e.target.closest('#tour')){S.tab=tb.dataset.tab;save();render();scrollTo(0,0);return}
+  const b=e.target.closest('[data-act]');if(!b||e.target.closest('.sheet-bg'))return;
+  const a=b.dataset.act,i=+b.dataset.i,v=b.dataset.v;
+  const d=S.draft,c=S.cur;
+  switch(a){
+    case 'tpl':{const t=TPL[i],dd=draft();dd.title=t.n;dd.people=t.p;dd.plan=t.m;save();render();break}
+    case 'dp':{const dd=draft();dd.people=Math.max(1,Math.min(200,dd.people+ +v));save();$('#nc_pv').textContent=dd.people;$('#nc_est').innerHTML=estHTML(dd);break}
+    case 'plan':{const dd=draft();dd.plan=+v;save();render();break}
+    case 'additem':addItem();break;
+    case 'delitem':{draft().items.splice(i,1);save();render();break}
+    case 'start':startMeeting();break;
+    case 'pause':togglePause();break;
+    case 'next':gotoItem(c.ci<0?c.items.length:c.ci+1);break;
+    case 'goitem':gotoItem(i);break;
+    case 'big':bigBuild();break;
+    case 'end':confirmEnd();break;
+    case 'cp':{flush(c);c.people=Math.max(1,Math.min(200,c.people+ +v));c.maxPeople=Math.max(c.maxPeople||0,c.people);save();render();break}
+    case 'runadd':{const inp=$('#r_item'),t=inp.value.trim();if(!t){inp.focus();break}c.items.push({t,min:+$('#r_imin').value,acc:0});if(c.ci<0){flush(c);c.ci=c.items.length-1;c.itemSince=now()}save();render();$('#r_item').focus();break}
+    case 'adddec':addDec();break;
+    case 'deldec':{c.decisions.splice(i,1);save();render();break}
+    case 'openrec':{const r=S.hist.find(h=>h.id===b.dataset.id);if(r)openSummary(r,false);break}
+    case 'mprev':{let [y,m]=LOGM;m--;if(m<0){m=11;y--}LOGM=[y,m];render();break}
+    case 'mnext':{let [y,m]=LOGM;m++;if(m>11){m=0;y++}LOGM=[y,m];render();break}
+    case 'csv':downloadCSV();break;
+    case 'godiag':S.tab='tips';DG={node:'q1',path:[]};save();render();scrollTo(0,0);break;
+    case 'diag':{DG.path.push(DG.node);DG.node=DIAG[DG.node][v];render();break}
+    case 'diagback':{DG.node=DG.path.pop()||'q1';render();break}
+    case 'diagre':DG={node:'q1',path:[]};render();break;
+    case 'diaguse':{const dd=draft();dd.plan=DIAG[DG.node].min;if(DG.node==='r_small')dd.people=Math.min(dd.people,4);S.tab='home';save();render();scrollTo(0,0);toast(`予定を${dd.plan}分にしました`);break}
+    case 'yc':{YC[b.dataset.k]=Math.max(1,Math.min(100,YC[b.dataset.k]+ +v));render();break}
+    case 'ycm':YC.m=+v;render();break;
+    case 'ycn':YC.n=+v;render();break;
+    case 'tip':{S.tips[i]=S.tips[i]===+v?0:+v;save();render();if(+v===2&&S.tips[i]===2)toast('いいですね！ その分、早くカエれます');break}
+    case 'mode':S.set.mode=v;save();render();break;
+    case 'tour':startTour();break;
+    case 'dist':openDist();break;
+    case 'backup':backup();break;
+    case 'restore':$('#s_file').click();break;
+    case 'wipe':if(confirm('すべての記録と設定を消します。元に戻せません。よろしいですか？')){localStorage.removeItem(KEY);S=load();save();render();openWelcome()}break;
+  }
+});
+function addItem(){
+  const inp=$('#nc_item'),t=inp.value.trim();if(!t){inp.focus();return}
+  draft().items.push({t,min:+$('#nc_imin').value});save();render();$('#nc_item').focus();
+}
+function addDec(){
+  const inp=$('#r_dec'),t=inp.value.trim();if(!t){inp.focus();return}
+  S.cur.decisions.push(t);save();render();$('#r_dec').focus();toast('✅ 決まったことを追加しました');
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing)return;
+  if(e.target.id==='nc_item'){e.preventDefault();addItem()}
+  else if(e.target.id==='r_dec'){e.preventDefault();addDec()}
+  else if(e.target.id==='r_item'){e.preventDefault();$('[data-act=runadd]').click()}
+});
+document.addEventListener('input',e=>{
+  const f=e.target.dataset.f;
+  if(f){const d=draft();
+    if(f==='title')d.title=e.target.value;
+    if(f==='plan'){const n=parseInt(e.target.value);if(n>0&&n<=600){d.plan=n;document.querySelectorAll('#nc_plan .chip').forEach(x=>x.classList.toggle('on',+x.dataset.v===n))}}
+    save();const est=$('#nc_est');if(est)est.innerHTML=estHTML(d);
+    if(f==='title')document.querySelectorAll('#tpls .chip').forEach((x,i)=>x.classList.toggle('on',TPL[i].n===d.title));
+  }
+});
+document.addEventListener('change',e=>{
+  const k=e.target.dataset.s;
+  if(k){
+    if(k==='sound')S.set.sound=e.target.checked;
+    else{const n=parseInt(e.target.value);const lim=k==='wage'?[500,20000]:[1,200];if(n>=lim[0]&&n<=lim[1])S.set[k]=n;else{e.target.value=S.set[k];toast(`${lim[0]}〜${lim[1]}の数で入れてください`)}}
+    save();toast('保存しました');
+  }
+  if(e.target.id==='s_file'&&e.target.files[0]){
+    const r=new FileReader();
+    r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!Array.isArray(o.hist))throw 0;if(!confirm(`バックアップ（会議${o.hist.length}件）で今の記録を置きかえます。よろしいですか？`))return;localStorage.setItem(KEY,JSON.stringify(o));S=load();render();toast('戻しました')}catch(_){toast('このファイルは読みこめませんでした')}};
+    r.readAsText(e.target.files[0]);e.target.value='';
+  }
+});
+function backup(){
+  const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=`kaigi-meter-backup-${dkey(new Date())}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function downloadCSV(){
+  const rows=[['日付','開始','会議','人数','予定(分)','実際(分)','延べ時間(時間)','人件費(円)','決まったこと','ふりかえり']];
+  S.hist.slice().sort((a,b)=>a.start-b.start).forEach(h=>{const t=new Date(h.start);
+    rows.push([dkey(t),`${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`,h.title,h.people,h.plan||'',Math.round(h.ms/MIN),(h.pm/HOUR).toFixed(1),Math.floor(costOf(h.pm,h.wage)),h.decisions.join(' / '),h.rate?RATE[h.rate].split(' ')[1]:''])});
+  const csv='﻿'+rows.map(r=>r.map(x=>{const s=String(x);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`kaigi-meter-${dkey(new Date())}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
+/* ================= 共通の部品 ================= */
+function sheet(html){
+  const bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML=`<div class="sheet">${html}</div>`;
+  bg.addEventListener('click',e=>{if(e.target===bg)bg.remove()});document.body.appendChild(bg);return bg;
+}
+let toastT=0;
+function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),2600)}
+function confetti(ch=['🎉','✨','⏱️','💙','💛']){
+  const box=document.createElement('div');box.className='confetti';
+  for(let i=0;i<40;i++){const s=document.createElement('i');s.textContent=ch[i%ch.length];s.style.left=Math.random()*100+'vw';s.style.animationDuration=(2+Math.random()*2)+'s';s.style.animationDelay=Math.random()*.6+'s';s.style.fontSize=(18+Math.random()*20)+'px';box.appendChild(s)}
+  document.body.appendChild(box);setTimeout(()=>box.remove(),4800);
+}
+
+/* ================= はじめの案内 ================= */
+function openWelcome(){
+  const bg=sheet(`<div style="text-align:center"><div style="width:120px;margin:0 auto">${meterSVG('party')}</div>
+    <h3 style="font-size:24px;margin:6px 0 4px">カイギメーターへ ようこそ！</h3>
+    <div class="muted" style="font-weight:700">この会議、いくら？</div></div>
+    <div class="year" style="line-height:1.9">⏱️ 会議の人件費が、1秒ごとに増えていくのが見えます<br>📋 議題ごとに時間を決めて、残り時間を表示<br>✅ 決まったことをメモして、そのまま議事メモに<br>🖥️ 大画面モードで、会議室のテレビに映せます</div>
+    <div class="small muted" style="text-align:center">登録なし・無料。記録はこの端末の中だけに保存されます。</div>
+    <div style="display:grid;gap:8px;margin-top:14px"><button class="btn main big" id="w_go">使い方を見てはじめる（1分）</button><button class="btn ghost" id="w_skip">説明はとばして、すぐ使う</button></div>`);
+  const go=tour=>{S.set.ok=true;S.tab='home';save();bg.remove();render();if(tour)startTour();else toast('右上の「？」から、いつでも使い方を見られます')};
+  bg.querySelector('#w_go').onclick=()=>go(true);
+  bg.querySelector('#w_skip').onclick=()=>go(false);
+}
+
+/* ================= QRコード（外部の部品なし・自前で作る） ================= */
+const QR=(()=>{
+  const EXP=new Array(512),LOG=new Array(256);
+  let x=1;for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11d}
+  for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  const gen=n=>{let g=[1];for(let i=0;i<n;i++){const ng=new Array(g.length+1).fill(0);for(let j=0;j<g.length;j++){ng[j]^=g[j];ng[j+1]^=mul(g[j],EXP[i])}g=ng}return g};
+  const rs=(data,n)=>{const g=gen(n),r=data.concat(new Array(n).fill(0));for(let i=0;i<data.length;i++){const c=r[i];if(c)for(let j=0;j<g.length;j++)r[i+j]^=mul(g[j],c)}return r.slice(data.length)};
+  // 誤り訂正レベルM、型番1〜6
+  const TBL=[null,[10,[[1,16]]],[16,[[1,28]]],[26,[[1,44]]],[18,[[2,32]]],[24,[[2,43]]],[16,[[4,27]]]];
+  const ALIGN=[null,[],[6,18],[6,22],[6,26],[6,30],[6,34]];
+  const MASK=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  function penalty(M){
+    const N=M.length;let p=0;const lines=[];
+    for(let y=0;y<N;y++)lines.push(M[y]);for(let x=0;x<N;x++)lines.push(M.map(r=>r[x]));
+    for(const L of lines){
+      let run=1;for(let i=1;i<=N;i++){if(i<N&&L[i]===L[i-1])run++;else{if(run>=5)p+=run-2;run=1}}
+      const s=L.map(b=>b?1:0).join('');
+      for(const pat of ['10111010000','00001011101']){let i=s.indexOf(pat);while(i>=0){p+=40;i=s.indexOf(pat,i+1)}}
+    }
+    for(let y=0;y<N-1;y++)for(let x=0;x<N-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3}
+    let dark=0;M.forEach(r=>r.forEach(b=>{if(b)dark++}));
+    p+=Math.floor(Math.abs(dark*20-N*N*10)/(N*N))*10;
+    return p;
+  }
+  function encode(text){
+    const bytes=[...new TextEncoder().encode(text)];
+    let v=1,cap=0;
+    for(;v<=6;v++){cap=TBL[v][1].reduce((a,[c,d])=>a+c*d,0);if(12+bytes.length*8<=cap*8)break}
+    if(v>6)throw new Error('QR: 文字が多すぎます');
+    const [ec,bl]=TBL[v];
+    const bits=[];const push=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>i)&1)};
+    push(4,4);push(bytes.length,8);bytes.forEach(b=>push(b,8));
+    push(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+    const data=[];for(let i=0;i<bits.length;i+=8)data.push(parseInt(bits.slice(i,i+8).join(''),2));
+    for(let p=0;data.length<cap;p++)data.push(p%2?0x11:0xEC);
+    const blocks=[];let k=0;for(const [c,d] of bl)for(let i=0;i<c;i++){blocks.push(data.slice(k,k+d));k+=d}
+    const ecs=blocks.map(b=>rs(b,ec)),out=[],maxD=Math.max(...blocks.map(b=>b.length));
+    for(let i=0;i<maxD;i++)blocks.forEach(b=>{if(i<b.length)out.push(b[i])});
+    for(let i=0;i<ec;i++)ecs.forEach(e=>out.push(e[i]));
+    const N=17+4*v;
+    const M=[...Array(N)].map(()=>Array(N).fill(false)),F=[...Array(N)].map(()=>Array(N).fill(false));
+    const set=(x,y,d)=>{M[y][x]=d;F[y][x]=true};
+    for(let i=0;i<N;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+    const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=N||y>=N)continue;const d=Math.max(Math.abs(dx),Math.abs(dy));set(x,y,d!==2&&d!==4)}};
+    finder(3,3);finder(N-4,3);finder(3,N-4);
+    const A=ALIGN[v];
+    for(const ay of A)for(const ax of A){
+      if((ax===6&&ay===6)||(ax===6&&ay===N-7)||(ax===N-7&&ay===6))continue;
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(ax+dx,ay+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
+    }
+    const format=(MM,mask)=>{
+      const s2=(x,y,d)=>{MM[y][x]=d;F[y][x]=true};
+      const dat=(0<<3)|mask;let r=dat;for(let i=0;i<10;i++)r=(r<<1)^((r>>9)*0x537);
+      const fb=((dat<<10)|r)^0x5412,b=i=>((fb>>i)&1)===1;
+      for(let i=0;i<=5;i++)s2(8,i,b(i));s2(8,7,b(6));s2(8,8,b(7));s2(7,8,b(8));
+      for(let i=9;i<15;i++)s2(14-i,8,b(i));
+      for(let i=0;i<8;i++)s2(N-1-i,8,b(i));
+      for(let i=8;i<15;i++)s2(8,N-15+i,b(i));
+      s2(8,N-8,true);
+    };
+    format(M,0);
+    const all=[];out.forEach(b=>{for(let j=7;j>=0;j--)all.push((b>>j)&1)});
+    let i=0;
+    for(let right=N-1;right>=1;right-=2){
+      if(right===6)right=5;
+      for(let vert=0;vert<N;vert++)for(let j=0;j<2;j++){
+        const x=right-j,up=((right+1)&2)===0,y=up?N-1-vert:vert;
+        if(!F[y][x]&&i<all.length){M[y][x]=all[i]===1;i++}
+      }
+    }
+    let best=null,bestP=Infinity;
+    for(let m=0;m<8;m++){
+      const T=M.map(r=>r.slice());
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!F[y][x]&&MASK[m](x,y))T[y][x]=!T[y][x];
+      format(T,m);const p=penalty(T);if(p<bestP){bestP=p;best=T}
+    }
+    return best;
+  }
+  return {encode};
+})();
+const QR_CACHE={};
+function qrSVG(text,cls=''){
+  if(!QR_CACHE[text]){
+    const M=QR.encode(text),N=M.length,q=4;let d='';
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(M[y][x])d+=`M${x+q} ${y+q}h1v1h-1z`;
+    QR_CACHE[text]=`viewBox="0 0 ${N+2*q} ${N+2*q}" shape-rendering="crispEdges"><rect width="${N+2*q}" height="${N+2*q}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="${cls}" role="img" aria-label="カイギメーターのQRコード" ${QR_CACHE[text]}`;
+}
+
+/* ================= 配る（QR・リンク・チラシ） ================= */
+const SHARE_TEXT='会議の人件費が1秒ごとに見える、先生のための無料の会議タイマー「カイギメーター」⏱️ 登録なし・データは自分の端末だけ。';
+function openDist(){
+  const bg=sheet(`<h3>📣 同僚の先生に配る</h3>
+    <div class="small muted">QRコードを見せるか、リンクを送るだけ。登録・ログインなし、無料で使えます。記録はそれぞれの端末の中だけに保存されます。</div>
+    <div class="qrbig">${qrSVG(APP_URL)}</div>
+    <div class="urlbox">${APP_URL}</div>
+    <div class="row center">
+      <button class="btn main" id="d_share">リンクを送る</button>
+      <button class="btn" id="d_copy">コピー</button>
+      <button class="btn" id="d_fly">🖨️ A4チラシを印刷</button>
+    </div>
+    <div class="small muted" style="margin-top:12px;text-align:center">チラシは職員室・研修会・学年会でどうぞ。PDFに保存すれば、メールやチャットでも配れます。</div>
+    <div style="text-align:center;margin-top:8px"><button class="btn ghost sm" id="d_close">とじる</button></div>`);
+  bg.querySelector('#d_close').onclick=()=>bg.remove();
+  bg.querySelector('#d_copy').onclick=()=>copyText(`${SHARE_TEXT}\n${APP_URL}`,'紹介文とリンクをコピーしました');
+  bg.querySelector('#d_share').onclick=async()=>{
+    if(navigator.share){try{await navigator.share({title:'カイギメーター',text:SHARE_TEXT,url:APP_URL})}catch(_){}}
+    else bg.querySelector('#d_copy').click();
+  };
+  bg.querySelector('#d_fly').onclick=()=>{bg.remove();printFlyer()};
+}
+function printFlyer(){
+  $('#print').innerHTML=`<div class="fly">
+    <div class="ftop">${meterSVG('party')}
+      <div><div class="fcatch">先生のための 無料の会議タイマー</div>
+      <div class="ftitle">カイギメーター</div>
+      <div class="fsub">会議の「人件費」が、1秒ごとに見える。<br>小学校・中学校どちらの会議でも使えます。</div></div></div>
+    <div class="fq">25人で1時間の職員会議は、およそ <b>${yen(25*S.set.wage)}</b>。<br>毎週なら1年で <b>${yen(25*S.set.wage*35)}</b>・延べ${25*35}時間。</div>
+    <div class="fgrid">
+      <div class="fcell"><b>💴 コストがリアルタイムで</b><span>人数を入れてスタートするだけ。金額を出しにくい会議は「延べ時間」表示にも。</span></div>
+      <div class="fcell"><b>📋 議題ごとのタイマー</b><span>議題ごとに時間を決めて、残り時間を表示。時間が来たら音でお知らせ。</span></div>
+      <div class="fcell"><b>✅ 決まったこと → 議事メモ</b><span>会議中にメモした「決まったこと」を、終わったらそのままコピーして共有。</span></div>
+      <div class="fcell"><b>🖥️ 大画面モード・診断</b><span>会議室のテレビに映せます。「その会議、本当に必要？」がわかる診断つき。</span></div>
+    </div>
+    <div class="fbottom">${qrSVG(APP_URL)}
+      <div class="fsteps"><b>使い方は3ステップ</b><br>
+        ① スマホのカメラでQRコードを読みとる<br>
+        ② 共有ボタンから「ホーム画面に追加」（アプリのように使えます）<br>
+        ③ 会議の名前と人数を入れて「会議スタート」
+        <div class="furl">${APP_URL}</div></div></div>
+    <div class="fnote"><span>無料</span><span>登録・ログインなし</span><span>記録は自分の端末だけ（送信なし）</span><span>オフラインでも動く</span></div>
+    <div class="ffoot">金額は1人あたりの時給 ${S.set.wage.toLocaleString()}円（およその目安）で計算しています　#カイギメーター</div>
+  </div>`;
+  setTimeout(()=>window.print(),50);
+}
+window.addEventListener('afterprint',()=>{$('#print').innerHTML=''});
+
+/* ================= 使い方ツアー ================= */
+const TOUR=[
+  {tab:'home',sel:null,t:'カイギメーターの使い方',d:'1分で全部わかります。<br>「次へ」で進めてください。とちゅうでやめても、右上の「？」からいつでも見られます。'},
+  {tab:'home',sel:['#tpls'],t:'① 会議の種類をえらぶ',d:'「職員会議」「学年会」などをタップすると、人数と時間が入ります。名前は自由に書きかえられます。'},
+  {tab:'home',sel:['#nc_people'],t:'② 参加人数',d:'人数×時間×時給で、会議のコストを計算します。会議のとちゅうで人が増えたり減ったりしても、直せます。'},
+  {tab:'home',sel:['#nc_plan'],t:'③ 予定の時間',d:'終わる時刻を先に決めるのが、会議を短くするいちばんのコツ。5分前と時間ちょうどに音でお知らせします。'},
+  {tab:'home',sel:['#nc_agenda'],t:'④ 議題（なくてもOK）',d:'議題ごとに時間を決めておくと、会議中に<b>議題ごとの残り時間</b>が出ます。'},
+  {tab:'home',sel:['#nc_est'],t:'⑤ 予定どおりなら、いくら？',d:'始める前に、この会議にかかるコストが見えます。<b>「会議スタート」</b>を押すと、金額が1秒ごとに増えていきます。'},
+  {tab:'home',sel:['#monthmini'],t:'⑥ 会議中にできること',d:'スタート後は、一時停止・次の議題・<b>決まったことのメモ</b>・<b>大画面モード</b>（会議室のテレビに映す）が使えます。終わると、かかった時間とコストのまとめが出ます。'},
+  {tab:'home',sel:['#distcard'],t:'⑦ 同僚の先生に配る',d:'QRコード・リンク・<b>A4の紹介チラシ</b>で、学校のみんなに広げられます。'},
+  {tab:'home',sel:['nav.tabs'],t:'⑧ 画面の切りかえ',d:'下のボタンで「かいぎ・きろく・ヒント・せってい」を切りかえます。'},
+  {tab:'log',sel:['#logsum'],t:'⑨ きろく',d:'月ごとの会議の回数・時間・コスト。「メールでよかった」会議がどれだけあったかもわかります。CSVで書き出せます。'},
+  {tab:'tips',sel:['#diagcard'],t:'⑩ 会議ひつよう診断',d:'4つの質問に答えると「メールで十分」「少人数で」「15分で」などを提案します。'},
+  {tab:'tips',sel:['#yearcard'],t:'⑪ 定例会議の年間コスト',d:'毎週の学年会や部会が、1年でどれだけの時間になるかを計算。<b>10分短くした効果</b>も出ます。'},
+  {tab:'set',sel:['#setwage'],t:'⑫ せってい',d:'1人あたりの時給は、学校に合わせて変えられます。金額を出しにくいときは<b>「延べ時間」</b>で表示できます。'},
+  {tab:'set',sel:['#setdata'],t:'⑬ データは端末の中だけ',d:'記録はどこにも送信されません。機種変更のときは「バックアップを保存」→ 新しい端末で「戻す」。'},
+  {tab:'home',sel:null,t:'準備OK！',d:'次の会議で、名前と人数を入れて<b>「会議スタート」</b>。<br>みんなの時間を、だいじに使おう ⏱️',last:true}
+];
+let TS=null;
+function startTour(){
+  document.querySelectorAll('.sheet-bg').forEach(x=>x.remove());
+  if($('#tour'))$('#tour').remove();
+  if(S.cur){toast('会議が終わってから、使い方ツアーを見られます');return}
+  TS={i:0,el:null};
+  const ov=document.createElement('div');ov.id='tour';
+  ov.innerHTML='<div class="tdim"></div><div class="tdim"></div><div class="tdim"></div><div class="tdim"></div><div class="tring"></div><div class="tbub" role="dialog" aria-live="polite"></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{
+    const b=e.target.closest('[data-t]');if(!b)return;
+    const t=b.dataset.t;
+    if(t==='next'){if(TOUR[TS.i].last)endTour();else{TS.i++;showStep()}}
+    else if(t==='prev'){if(TS.i>0){TS.i--;showStep()}}
+    else if(t==='end')endTour();
+  });
+  showStep();
+}
+function showStep(){
+  const st=TOUR[TS.i];
+  if(S.tab!==st.tab){S.tab=st.tab;render()}
+  let el=null;
+  if(st.sel)for(const s of st.sel){const e=document.querySelector(s);if(e&&e.getBoundingClientRect().height>0){el=e;break}}
+  TS.el=el;
+  const n=TOUR.length;
+  $('#tour .tbub').innerHTML=`<div class="th">${meterSVG(st.last?'party':TS.i===0?'happy':'calm')}<b>${st.t}</b></div>
+    <div class="tx">${st.d}</div>
+    <div class="tf"><div class="dots">${TS.i+1} / ${n}</div>
+      ${st.last?'':'<button class="link small" data-t="end">とじる</button>'}
+      ${TS.i>0?'<button class="btn ghost sm" data-t="prev">戻る</button>':''}
+      <button class="btn main sm" data-t="next">${st.last?'はじめる ⏱️':'次へ'}</button></div>`;
+  if(el&&!el.matches('nav.tabs')){
+    const r=el.getBoundingClientRect(),vh=innerHeight;
+    if(r.height>vh*.55)el.scrollIntoView({block:'start'});
+    else el.scrollIntoView({block:'center'});
+    const r2=el.getBoundingClientRect();
+    if(r2.height<=vh*.55&&r2.top<vh*.5&&vh-r2.bottom<260)scrollBy(0,Math.min(r2.top-80,260-(vh-r2.bottom)));
+  }else if(!el)scrollTo(0,0);
+  requestAnimationFrame(placeTour);
+  setTimeout(placeTour,350);
+  const nb=$('#tour [data-t=next]');nb&&nb.focus({preventScroll:true});
+}
+function placeTour(){
+  const ov=$('#tour');if(!ov||!TS)return;
+  const [d1,d2,d3,d4]=ov.querySelectorAll('.tdim'),ring=ov.querySelector('.tring'),bub=ov.querySelector('.tbub');
+  const vw=innerWidth,vh=innerHeight,pad=6;
+  const px=(e,l,t,w,h)=>{e.style.left=l+'px';e.style.top=t+'px';e.style.width=Math.max(0,w)+'px';e.style.height=Math.max(0,h)+'px'};
+  const bw=bub.offsetWidth,bh=bub.offsetHeight;
+  if(!TS.el){
+    px(d1,0,0,vw,vh);px(d2,0,0,0,0);px(d3,0,0,0,0);px(d4,0,0,0,0);ring.style.opacity=0;
+    bub.style.left=(vw-bw)/2+'px';bub.style.top=Math.max(12,(vh-bh)/2)+'px';return;
+  }
+  const r=TS.el.getBoundingClientRect();
+  const L=Math.max(0,r.left-pad),T=Math.max(0,r.top-pad),Rr=Math.min(vw,r.right+pad),B=Math.min(vh,r.bottom+pad);
+  px(d1,0,0,vw,T);px(d2,0,B,vw,vh-B);px(d3,0,T,L,B-T);px(d4,Rr,T,vw-Rr,B-T);
+  ring.style.opacity=1;px(ring,L,T,Rr-L,B-T);
+  let top;
+  if(vh-B>=bh+12)top=B+10;
+  else if(T>=bh+12)top=T-bh-10;
+  else top=vh-bh-12;
+  const left=Math.min(vw-bw-12,Math.max(12,(L+Rr)/2-bw/2));
+  bub.style.left=left+'px';bub.style.top=Math.max(12,top)+'px';
+}
+function endTour(){
+  const ov=$('#tour');if(ov)ov.remove();TS=null;
+  S.set.toured=true;S.tab='home';save();render();scrollTo(0,0);
+}
+window.addEventListener('resize',()=>{if(TS)placeTour()});
+window.addEventListener('scroll',()=>{if(TS)placeTour()},{passive:true});
+document.addEventListener('keydown',e=>{
+  if(!TS)return;
+  if(e.key==='Escape')endTour();
+  else if(e.key==='ArrowRight'){if(TOUR[TS.i].last)endTour();else{TS.i++;showStep()}}
+  else if(e.key==='ArrowLeft'&&TS.i>0){TS.i--;showStep()}
+});
+
+/* ================= 起動 ================= */
+render();
+if(!S.set.ok)openWelcome();
+if(S.cur)wake(true);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(S.cur)wake(true)}});
+$('#helpbtn').addEventListener('click',startTour);
+</script>
+</body>
+</html>

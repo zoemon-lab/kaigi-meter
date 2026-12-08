@@ -1,0 +1,17 @@
+{
+  "name": "カイギメーター｜先生の会議タイマー",
+  "short_name": "カイギメーター",
+  "description": "会議の人件費が1秒ごとに見える、先生のための会議タイマー。議題ごとの時間、決まったことメモ、大画面モード。データは端末の中だけ。",
+  "id": "/kaigi-meter/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f6fc",
+  "theme_color": "#2f6fe0",
+  "lang": "ja",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
